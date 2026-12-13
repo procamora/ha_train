@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.train_fares import renfe
@@ -165,9 +168,11 @@ async def test_renfe_and_ouigo_together(
     aioclient_mock.clear_requests()
     mock_login(aioclient_mock)
     aioclient_mock.post(SEARCH_URL, text=journeys_payload)
-    coordinator = entry.runtime_data
-    await coordinator.async_refresh()
+    freezer.tick(timedelta(hours=12, seconds=1))
+    async_fire_time_changed(hass)
     await hass.async_block_till_done()
+
+    coordinator = entry.runtime_data
 
     assert coordinator.last_update_success
     assert coordinator.last_errors[0].startswith("Renfe:")

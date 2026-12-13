@@ -254,7 +254,8 @@ class OuigoClient:
         await self.async_login()
         result: dict[date, list[Journey]] = {}
         for index, day in enumerate(days):
-            if index:
-                await asyncio.sleep(REQUEST_PAUSE if self._pause is None else self._pause)
+            pause = REQUEST_PAUSE if self._pause is None else self._pause
+            if index and pause:
+                await asyncio.sleep(pause)
             result[day] = await self.async_search(origin, destination, day)
         return result

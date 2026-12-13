@@ -334,7 +334,8 @@ class RenfeClient:
         settings = parse_home(await self._request("GET", HOME_URL))
         result = RenfeFares()
         for day in (d for d in days if d < settings["threshold"]):
-            await asyncio.sleep(self.pause)
+            if self.pause:
+                await asyncio.sleep(self.pause)
             result.journeys[day] = await self.async_search_legacy(origin, destination, day)
 
         later = [d for d in days if d >= settings["threshold"]]
@@ -349,7 +350,8 @@ class RenfeClient:
         headers["Authorization"] = f"Bearer {token}"
         prices: dict[date, float] = {}
         for year, month in sorted({(d.year, d.month) for d in later}):
-            await asyncio.sleep(self.pause)
+            if self.pause:
+                await asyncio.sleep(self.pause)
             query = {"year": str(year), "month": str(month), "origin": origin.code,
                      "destination": destination.code, "product_types": "ST"}  # fmt: skip
             prices.update(
