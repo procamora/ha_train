@@ -86,14 +86,44 @@ content: |
   {%- set minimo = precios | min if precios else none %}
   {%- for t in del_dia %}
   {%- set precio = ('%.0f €' % t.price) if t.price is not none else 'lleno' %}
-  | {{ dias[as_datetime(fecha).weekday()] }} {{ fecha[8:10] }}/{{ fecha[5:7] }} | {{ '⚡ ' if t.fast }}{{ t.departure }} | {{ t.arrival }} | {{ t.minutes // 60 }}h{{ '%02d' % (t.minutes % 60) }} | {{ ('**' ~ precio ~ '**') if t.price == minimo else precio }} |
+  | {{ dias[as_datetime(fecha).weekday()] }} {{ fecha[8:10] }}/{{ fecha[5:7] }} | {{ '⚡ ' if t.fast }}{{ t.departure }} | {{ t.arrival }} | {{ t.duration }} | {{ ('**' ~ precio ~ '**') if t.price == minimo else precio }} |
   {%- endfor %}
   {%- endfor %}
 ```
 
 Repite la tarjeta con `sensor.madrid_murcia_mas_barato` para la vuelta.
 
-### 2. Resumen rápido
+### 2. Próximo viaje: todos los trenes de cada día
+
+Por cada día vigilado, todos sus trenes con salida, llegada, duración y precio (en negrita el
+más barato, ⚡ los rápidos). Pon tus sensores `próximo …` en la lista `sensores`.
+
+```yaml
+type: markdown
+title: 🚄 Próximo viaje
+content: |
+  {%- set sensores = [
+    ('Ida', 'sensor.murcia_madrid_proximo_domingo'),
+    ('Vuelta', 'sensor.madrid_murcia_proximo_lunes'),
+    ('Vuelta', 'sensor.madrid_murcia_proximo_martes'),
+    ('Vuelta', 'sensor.madrid_murcia_proximo_miercoles'),
+  ] %}
+  {%- set dias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] %}
+  {%- for sentido, e in sensores if state_attr(e, 'trains') %}
+  {%- set f = state_attr(e, 'date') %}
+
+  **{{ sentido }} · {{ dias[as_datetime(f).weekday()] }} {{ f[8:10] }}/{{ f[5:7] }}**
+
+  | Salida | Llegada | Duración | Precio |
+  |:-:|:-:|:-:|--:|
+  {%- for t in state_attr(e, 'trains') %}
+  {%- set precio = ('%.0f €' % t.price) if t.price is not none else 'lleno' %}
+  | {{ '⚡ ' if t.fast }}{{ t.departure }} | {{ t.arrival }} | {{ t.duration }} | {{ ('**' ~ precio ~ '**') if t.price == states(e) | float(0) else precio }} |
+  {%- endfor %}
+  {%- endfor %}
+```
+
+### 3. Resumen rápido
 
 ```yaml
 type: entities

@@ -92,11 +92,16 @@ async def test_sensors_from_search(
     assert float(fast.state) == 25.0
     assert fast.attributes["train"] == "06615"
     assert fast.attributes["minutes"] == 168
+    assert fast.attributes["duration"] == "2h48"
 
     sunday = hass.states.get(_entity_id(hass, entry, "next_sunday"))
     assert float(sunday.state) == 17.0
     assert sunday.attributes["date"] == "2027-01-17"
+    assert sunday.attributes["departure"] == "06:35"
+    assert sunday.attributes["arrival"] == "10:23"
+    assert sunday.attributes["duration"] == "3h48"
     assert sunday.attributes["cheapest_fast_price"] == 25.0
+    assert sunday.attributes["cheapest_fast_departure"] == "21:00"
     assert [t["departure"] for t in sunday.attributes["trains"]] == ["06:35", "12:35", "21:00"]
 
 

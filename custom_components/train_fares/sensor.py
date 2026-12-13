@@ -27,6 +27,7 @@ def _train_attrs(coordinator: TrainFaresCoordinator, journey: Journey) -> dict[s
         "date": journey.service_date.isoformat(),
         "departure": journey.departure.strftime("%H:%M"),
         "arrival": journey.arrival.strftime("%H:%M"),
+        "duration": f"{journey.minutes // 60}h{journey.minutes % 60:02d}",
         "minutes": journey.minutes,
         "train": journey.train,
         "price": journey.price,
@@ -158,13 +159,15 @@ class WeekdaySensor(TrainFaresSensor):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        day = self._day
-        if day is None:
+        day, journey = self._day, self._journey
+        if day is None or journey is None:
             return None
         journeys = self.coordinator.data[day]
         fast = _cheapest([j for j in journeys if self.coordinator.is_fast(j)])
         return {
-            "date": day.isoformat(),
+            # The cheapest train of the day, then the cheapest fast one.
+            **_train_attrs(self.coordinator, journey),
             "cheapest_fast_price": fast.price if fast else None,
+            "cheapest_fast_departure": fast.departure.strftime("%H:%M") if fast else None,
             "trains": [_train_attrs(self.coordinator, j) for j in journeys],
         }
