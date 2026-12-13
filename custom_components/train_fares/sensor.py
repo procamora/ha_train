@@ -132,7 +132,7 @@ class CheapestSensor(TrainFaresSensor):
     """Cheapest fare of every watched day (optionally only fast trains)."""
 
     # The full table is useful for cards, not worth keeping in the history.
-    _unrecorded_attributes = frozenset({"journeys"})
+    _unrecorded_attributes = frozenset({"journeys", "renfe_from"})
 
     def __init__(self, coordinator: TrainFaresCoordinator, *, fast_only: bool) -> None:
         super().__init__(coordinator, "cheapest_fast" if fast_only else "cheapest")
@@ -154,6 +154,12 @@ class CheapestSensor(TrainFaresSensor):
         updated = self.coordinator.updated_at
         attrs["updated_at"] = updated.isoformat() if updated else None
         if not self._fast_only:
+            today = dt_util.now().date()
+            attrs["renfe_from"] = {
+                d.isoformat(): p
+                for d, p in sorted(self.coordinator.renfe_from.items())
+                if d >= today
+            }
             attrs["journeys"] = [
                 _train_attrs(self.coordinator, j) for day in self._fares.values() for j in day
             ]
@@ -188,5 +194,7 @@ class WeekdaySensor(TrainFaresSensor):
             **_train_attrs(self.coordinator, journey),
             "cheapest_fast_price": fast.price if fast else None,
             "cheapest_fast_departure": fast.departure.strftime("%H:%M") if fast else None,
+            # Renfe's new sales system only gives the cheapest fare of the day.
+            "renfe_from_price": self.coordinator.renfe_from.get(day),
             "trains": [_train_attrs(self.coordinator, j) for j in journeys],
         }

@@ -3,12 +3,12 @@
 [![Validate](https://github.com/procamora/ha_train/actions/workflows/validate.yml/badge.svg)](https://github.com/procamora/ha_train/actions/workflows/validate.yml)
 [![Tests](https://github.com/procamora/ha_train/actions/workflows/tests.yml/badge.svg)](https://github.com/procamora/ha_train/actions/workflows/tests.yml)
 
-Integración para Home Assistant que vigila los **precios de los trenes de OUIGO España** en
-los días de la semana que eliges. Cada día ves cuánto cuesta cada tren de las próximas
+Integración para Home Assistant que vigila los **precios de los trenes de OUIGO y Renfe (AVE,
+Avlo)** en los días de la semana que eliges. Cada día ves cuánto cuesta cada tren de las próximas
 semanas y te avisa cuando un precio baja, para decidir qué semana y en qué tren viajas.
 
-> **Aviso:** proyecto no oficial, sin relación con OUIGO. Usa los mismos datos que muestra
-> el buscador de [ouigo.com](https://www.ouigo.com/es). Si la web cambia, puede dejar de
+> **Aviso:** proyecto no oficial, sin relación con OUIGO ni con Renfe. Usa los mismos datos que
+> muestran los buscadores de [ouigo.com](https://www.ouigo.com/es) y [renfe.com](https://www.renfe.com). Si la web cambia, puede dejar de
 > funcionar hasta que se actualice. Lee [Cómo funciona](#cómo-funciona) antes de instalarla.
 
 ## Qué crea
@@ -30,7 +30,12 @@ respecto a la consulta anterior (ver [Aviso de bajada](#aviso-de-bajada-de-preci
 - Si una consulta falla, los sensores siguen mostrando los últimos precios conocidos
   (`updated_at` dice de cuándo son).
 - **Solo trenes directos**: los viajes con transbordo se descartan al consultar.
-- Cada tren lleva su compañía en `operator` (`OUIGO`; con Renfe llegarán `AVE` y `AVLO`).
+- Cada tren lleva su compañía en `operator`: `OUIGO`, `AVE`, `AVLO`…
+- **Renfe** cambia de sistema de venta el 25-01-2027. Hasta el 24 se ven todos sus trenes
+  con precio; a partir del 25 solo el precio mínimo del día (`renfe_from_price` en los
+  sensores de día, `renfe_from` en *Más barato*), sin hora ni tren. Ver
+  [Cómo funciona](#cómo-funciona).
+- Si una compañía falla, se conservan sus últimos precios y la otra se sigue actualizando.
 - Un tren lleno aparece con precio `null` y no cuenta para el más barato.
 
 ## Instalación
@@ -116,6 +121,10 @@ content: |
 
   **{{ sentido }} · {{ dias[as_datetime(f).weekday()] }} {{ f[8:10] }}/{{ f[5:7] }}**
 
+  {%- if state_attr(e, 'renfe_from_price') %}
+  _Renfe desde {{ '%.0f' % state_attr(e, 'renfe_from_price') }} € (sin detalle de trenes)_
+  {%- endif %}
+
   | Compañía | Salida | Llegada | Duración | Precio |
   |:--|:-:|:-:|:-:|--:|
   {%- for t in state_attr(e, 'trains') %}
@@ -187,10 +196,21 @@ cuando buscas un viaje:
 - `POST https://mdw01.api-es.ouigo.com/api/Sale/journeysearch`: los trenes de un día con
   su precio, una petición por día vigilado y con una pausa de 2 s entre ellas.
 
+Renfe (sin token para el sistema actual; con la clave pública de renfe.com para el nuevo):
+
+- `https://venta.renfe.com/vol/...` (hasta el 24-01-2027): la misma búsqueda que su web
+  (protocolo DWR, 5 peticiones por día buscado), con todos los trenes, su precio, el
+  producto y si son directos. Las cookies de cada búsqueda van solo en esa búsqueda.
+- `https://api.rsv.renfe.com/...` (desde el 25-01-2027): el **calendario de precios** de la
+  home de renfe.com, con el token público que pide su web (la clave de API va publicada en
+  la página, se lee en cada consulta y no se guarda ni se registra). Solo da el precio
+  mínimo de cada día. La búsqueda por tren del sistema nuevo exige el token de su web de
+  venta, protegida con sala de espera y reCAPTCHA: **no se usa a propósito**.
+
 **Decisiones a tener en cuenta:**
 
 - Usar estas peticiones fuera de la web probablemente no está permitido por las
-  condiciones de uso de OUIGO, y pueden cambiarlas o bloquearlas sin aviso. Úsala solo
+  condiciones de uso de OUIGO ni de Renfe, y pueden cambiarlas o bloquearlas sin aviso. Úsala solo
   para uso personal y con pocas consultas.
 - La integración se presenta con el **User-Agent de Firefox**, no con uno propio. Fue una
   decisión explícita para que no la bloqueen durante las pruebas; el coste es que OUIGO no

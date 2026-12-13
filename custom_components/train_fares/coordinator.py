@@ -12,11 +12,13 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import OPERATOR_OUIGO, Journey, OuigoBlockedError, OuigoClient, OuigoError
+from .api import OPERATOR_OUIGO, Journey, OuigoClient, OuigoError
 from .const import (
     CONF_DESTINATION,
+    CONF_DESTINATION_NAME,
     CONF_FAST_MINUTES,
     CONF_ORIGIN,
+    CONF_ORIGIN_NAME,
     CONF_WEEKDAYS,
     CONF_WEEKS,
     DEFAULT_FAST_MINUTES,
@@ -27,6 +29,7 @@ from .const import (
     STORAGE_VERSION,
     UPDATE_INTERVAL,
 )
+from .renfe import RenfeClient, RenfeError, renfe_station
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -76,6 +79,7 @@ class TrainFaresCoordinator(DataUpdateCoordinator[FaresByDay]):
         hass: HomeAssistant,
         config_entry: TrainFaresConfigEntry,
         client: OuigoClient,
+        renfe_client: RenfeClient | None = None,
     ) -> None:
         super().__init__(
             hass,
@@ -85,6 +89,15 @@ class TrainFaresCoordinator(DataUpdateCoordinator[FaresByDay]):
             update_interval=UPDATE_INTERVAL,
         )
         self.client = client
+        self.renfe_client = renfe_client
+        route = config_entry.data
+        self._renfe_route = (
+            renfe_station(route[CONF_ORIGIN], route.get(CONF_ORIGIN_NAME, "")),
+            renfe_station(route[CONF_DESTINATION], route.get(CONF_DESTINATION_NAME, "")),
+        )
+        self.renfe_from: dict[date, float] = {}
+        """Cheapest Renfe fare of the days its new system sells (no trains)."""
+        self.last_errors: list[str] = []
         self.updated_at: datetime | None = None
         self._store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, f"{DOMAIN}.{config_entry.entry_id}"
@@ -123,24 +136,58 @@ class TrainFaresCoordinator(DataUpdateCoordinator[FaresByDay]):
             day = date.fromisoformat(raw_day)
             if day >= today:
                 data[day] = [journey_from_dict(j) for j in journeys]
+        self.renfe_from = {
+            date.fromisoformat(d): price
+            for d, price in stored.get("renfe_from", {}).items()
+            if date.fromisoformat(d) >= today
+        }
         self.updated_at = dt_util.parse_datetime(stored.get("updated_at", ""))
         self.async_set_updated_data(data)
         return self.updated_at is not None and dt_util.utcnow() - self.updated_at < UPDATE_INTERVAL
 
     async def _async_update_data(self) -> FaresByDay:
-        route = self.config_entry.data
-        try:
-            fares = await self.client.async_search_days(
-                route[CONF_ORIGIN], route[CONF_DESTINATION], self.watched_days()
-            )
-        except OuigoBlockedError as err:
-            raise UpdateFailed(f"OUIGO blocked the requests, will retry later: {err}") from err
-        except OuigoError as err:
-            raise UpdateFailed(str(err)) from err
-        # Only direct trains: a trip with a change of train is never wanted.
-        fares = {day: [j for j in journeys if j.direct] for day, journeys in fares.items()}
+        """Search OUIGO and Renfe; if one fails, keep its last fares."""
+        route, days, old = self.config_entry.data, self.watched_days(), self.data or {}
+        errors: list[str] = []
 
-        self._fire_price_drops(self.data or {}, fares)
+        ouigo: FaresByDay | None = None
+        try:
+            ouigo = await self.client.async_search_days(
+                route[CONF_ORIGIN], route[CONF_DESTINATION], days
+            )
+        except OuigoError as err:
+            errors.append(f"OUIGO: {err}")
+
+        renfe = None
+        origin, destination = self._renfe_route
+        if self.renfe_client and origin and destination:
+            try:
+                renfe = await self.renfe_client.async_fetch(origin, destination, days)
+            except RenfeError as err:
+                errors.append(f"Renfe: {err}")
+            else:
+                self.renfe_from = renfe.from_price
+
+        self.last_errors = errors
+        if ouigo is None and renfe is None:
+            raise UpdateFailed("; ".join(errors))
+        for error in errors:
+            _LOGGER.warning("%s: %s (keeping its last fares)", self.config_entry.title, error)
+
+        fares: FaresByDay = {}
+        for day in days:
+            if ouigo is not None:
+                own = ouigo.get(day, [])
+            else:
+                own = [j for j in old.get(day, []) if j.operator == OPERATOR_OUIGO]
+            if renfe is not None:
+                others = renfe.journeys.get(day, [])
+            else:
+                others = [j for j in old.get(day, []) if j.operator != OPERATOR_OUIGO]
+            # Only direct trains: a trip with a change of train is never wanted.
+            fares[day] = sorted((j for j in own + others if j.direct), key=lambda j: j.departure)
+
+        self._fire_price_drops(old, fares)
         self.updated_at = dt_util.utcnow()
         await self._store.async_save(
             {
@@ -149,6 +196,7 @@ class TrainFaresCoordinator(DataUpdateCoordinator[FaresByDay]):
                     day.isoformat(): [journey_as_dict(j) for j in journeys]
                     for day, journeys in fares.items()
                 },
+                "renfe_from": {d.isoformat(): p for d, p in self.renfe_from.items()},
             }
         )
         return fares

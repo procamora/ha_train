@@ -174,7 +174,7 @@ class OuigoClient:
         session: aiohttp.ClientSession,
         *,
         timeout: float = DEFAULT_TIMEOUT,
-        pause: float = REQUEST_PAUSE,
+        pause: float | None = None,
     ) -> None:
         self._session = session
         self._timeout = aiohttp.ClientTimeout(total=timeout)
@@ -255,6 +255,6 @@ class OuigoClient:
         result: dict[date, list[Journey]] = {}
         for index, day in enumerate(days):
             if index:
-                await asyncio.sleep(self._pause)
+                await asyncio.sleep(REQUEST_PAUSE if self._pause is None else self._pause)
             result[day] = await self.async_search(origin, destination, day)
         return result

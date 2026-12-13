@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import aiohttp
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.aiohttp_client import (
+    async_create_clientsession,
+    async_get_clientsession,
+)
 
 from .api import OuigoClient
 from .coordinator import TrainFaresConfigEntry, TrainFaresCoordinator
+from .renfe import RenfeClient
 
 PLATFORMS: list[Platform] = [Platform.SENSOR]
 
@@ -20,7 +25,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: TrainFaresConfigEntry) -
     with a pause between them), so it runs in the background instead of
     delaying Home Assistant's start-up.
     """
-    coordinator = TrainFaresCoordinator(hass, entry, OuigoClient(async_get_clientsession(hass)))
+    # Renfe's old system works with session cookies: a session of its own that
+    # keeps none, so each search carries only its cookies.
+    renfe_session = async_create_clientsession(hass, cookie_jar=aiohttp.DummyCookieJar())
+    coordinator = TrainFaresCoordinator(
+        hass,
+        entry,
+        OuigoClient(async_get_clientsession(hass)),
+        RenfeClient(renfe_session),
+    )
     entry.runtime_data = coordinator
     if not await coordinator.async_restore():
         entry.async_create_background_task(
