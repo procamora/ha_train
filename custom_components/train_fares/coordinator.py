@@ -12,7 +12,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import Journey, OuigoBlockedError, OuigoClient, OuigoError
+from .api import OPERATOR_OUIGO, Journey, OuigoBlockedError, OuigoClient, OuigoError
 from .const import (
     CONF_DESTINATION,
     CONF_FAST_MINUTES,
@@ -38,6 +38,7 @@ type FaresByDay = dict[date, list[Journey]]
 def journey_as_dict(journey: Journey) -> dict[str, Any]:
     """Serialize a journey for storage and diagnostics."""
     return {
+        "operator": journey.operator,
         "service_date": journey.service_date.isoformat(),
         "train": journey.train,
         "departure": journey.departure.isoformat(),
@@ -52,6 +53,8 @@ def journey_as_dict(journey: Journey) -> dict[str, Any]:
 def journey_from_dict(data: dict[str, Any]) -> Journey:
     """Rebuild a journey saved with :func:`journey_as_dict`."""
     return Journey(
+        # Fares saved before the operator was added are all OUIGO.
+        operator=data.get("operator", OPERATOR_OUIGO),
         service_date=date.fromisoformat(data["service_date"]),
         train=data["train"],
         departure=datetime.fromisoformat(data["departure"]),
@@ -98,8 +101,8 @@ class TrainFaresCoordinator(DataUpdateCoordinator[FaresByDay]):
         return int(self.config_entry.options.get(CONF_FAST_MINUTES, DEFAULT_FAST_MINUTES))
 
     def is_fast(self, journey: Journey) -> bool:
-        """Direct train that takes less than the configured limit."""
-        return journey.direct and journey.minutes <= self.fast_minutes
+        """Train that takes the configured limit or less (all trains are direct)."""
+        return journey.minutes <= self.fast_minutes
 
     def watched_days(self) -> list[date]:
         """Days of the chosen weekdays from today on, for the chosen weeks."""
@@ -134,6 +137,8 @@ class TrainFaresCoordinator(DataUpdateCoordinator[FaresByDay]):
             raise UpdateFailed(f"OUIGO blocked the requests, will retry later: {err}") from err
         except OuigoError as err:
             raise UpdateFailed(str(err)) from err
+        # Only direct trains: a trip with a change of train is never wanted.
+        fares = {day: [j for j in journeys if j.direct] for day, journeys in fares.items()}
 
         self._fire_price_drops(self.data or {}, fares)
         self.updated_at = dt_util.utcnow()
@@ -162,6 +167,7 @@ class TrainFaresCoordinator(DataUpdateCoordinator[FaresByDay]):
                         "entry_id": self.config_entry.entry_id,
                         "route": self.config_entry.title,
                         "date": day.isoformat(),
+                        "operator": journey.operator,
                         "train": journey.train,
                         "departure": journey.departure.strftime("%H:%M"),
                         "arrival": journey.arrival.strftime("%H:%M"),

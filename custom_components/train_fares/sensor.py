@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
@@ -21,10 +22,15 @@ PARALLEL_UPDATES = 0
 
 WEEKDAY_KEYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
+# Trains that already left drop out of the sensors without waiting for the
+# next search (every 12 h): the state is recalculated this often.
+RECALCULATE_INTERVAL = timedelta(minutes=15)
+
 
 def _train_attrs(coordinator: TrainFaresCoordinator, journey: Journey) -> dict[str, Any]:
     return {
         "date": journey.service_date.isoformat(),
+        "operator": journey.operator,
         "departure": journey.departure.strftime("%H:%M"),
         "arrival": journey.arrival.strftime("%H:%M"),
         "duration": f"{journey.minutes // 60}h{journey.minutes % 60:02d}",
@@ -87,6 +93,25 @@ class TrainFaresSensor(CoordinatorEntity[TrainFaresCoordinator], SensorEntity):
             configuration_url=WEBSITE,
         )
 
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_track_time_interval(self.hass, self._async_recalculate, RECALCULATE_INTERVAL)
+        )
+
+    async def _async_recalculate(self, _now: datetime) -> None:
+        self.async_write_ha_state()
+
+    @property
+    def _fares(self) -> dict[date, list[Journey]]:
+        """Fares of the trains that have not left yet, by day (days without any skipped)."""
+        now = dt_util.now()
+        fares = {
+            day: [j for j in journeys if j.departure > now]
+            for day, journeys in (self.coordinator.data or {}).items()
+        }
+        return {day: journeys for day, journeys in sorted(fares.items()) if journeys}
+
     @property
     def _journey(self) -> Journey | None:
         raise NotImplementedError
@@ -115,7 +140,7 @@ class CheapestSensor(TrainFaresSensor):
 
     @property
     def _journey(self) -> Journey | None:
-        journeys = [j for day in (self.coordinator.data or {}).values() for j in day]
+        journeys = [j for day in self._fares.values() for j in day]
         if self._fast_only:
             journeys = [j for j in journeys if self.coordinator.is_fast(j)]
         return _cheapest(journeys)
@@ -130,9 +155,7 @@ class CheapestSensor(TrainFaresSensor):
         attrs["updated_at"] = updated.isoformat() if updated else None
         if not self._fast_only:
             attrs["journeys"] = [
-                _train_attrs(self.coordinator, j)
-                for day in sorted(self.coordinator.data or {})
-                for j in self.coordinator.data[day]
+                _train_attrs(self.coordinator, j) for day in self._fares.values() for j in day
             ]
         return attrs
 
@@ -146,23 +169,19 @@ class WeekdaySensor(TrainFaresSensor):
 
     @property
     def _day(self) -> date | None:
-        today = dt_util.now().date()
-        days = [
-            d for d in (self.coordinator.data or {}) if d.weekday() == self._weekday and d >= today
-        ]
-        return min(days, default=None)
+        return next((d for d in self._fares if d.weekday() == self._weekday), None)
 
     @property
     def _journey(self) -> Journey | None:
         day = self._day
-        return _cheapest(self.coordinator.data[day]) if day else None
+        return _cheapest(self._fares[day]) if day else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
         day, journey = self._day, self._journey
         if day is None or journey is None:
             return None
-        journeys = self.coordinator.data[day]
+        journeys = self._fares[day]
         fast = _cheapest([j for j in journeys if self.coordinator.is_fast(j)])
         return {
             # The cheapest train of the day, then the cheapest fast one.

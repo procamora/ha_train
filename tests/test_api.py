@@ -46,6 +46,7 @@ def test_parse_journeys(journeys_payload: str, cheaper_payload: str) -> None:
         ("06615", 25.0, 168, True),
     ]
     assert journeys[0].service_date == date(2027, 1, 17)
+    assert journeys[0].operator == "OUIGO"
     assert journeys[0].departure.strftime("%H:%M") == "06:35"
 
     cheaper = {j.train: j for j in parse_journeys(cheaper_payload)}

@@ -38,6 +38,8 @@ DEFAULT_TIMEOUT = 30
 REQUEST_PAUSE = 2.0
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 
+OPERATOR_OUIGO = "OUIGO"
+
 _USERNAME_RE = re.compile(r'VITE__API_USERNAME:"([^"]+)"')
 _PASSWORD_RE = re.compile(r'VITE__API_PASSWORD:"([^"]+)"')
 
@@ -77,6 +79,9 @@ class Station:
 class Journey:
     """One train on one day with its cheapest fare."""
 
+    operator: str
+    """Who runs it: "OUIGO" (later "AVE", "AVLO" for Renfe)."""
+
     service_date: date
     train: str
     departure: datetime
@@ -84,6 +89,7 @@ class Journey:
     origin_name: str
     destination_name: str
     direct: bool
+    """False when the trip needs a change of train."""
     price: float | None
     """Fare in euros, ``None`` when the train is full."""
 
@@ -137,6 +143,7 @@ def parse_journeys(payload: str) -> list[Journey]:
             arrival = datetime.fromisoformat(item["arrival_station"]["arrival_timestamp"])
             journeys.append(
                 Journey(
+                    operator=OPERATOR_OUIGO,
                     service_date=date.fromisoformat(item["service_date"]),
                     train="+".join(str(s["service_name"]) for s in segments),
                     departure=departure,

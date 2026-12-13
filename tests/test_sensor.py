@@ -84,6 +84,7 @@ async def test_sensors_from_search(
     assert float(cheapest.state) == 17.0
     assert cheapest.attributes["unit_of_measurement"] == "EUR"
     assert cheapest.attributes["departure"] == "06:35"
+    assert cheapest.attributes["operator"] == "OUIGO"
     assert cheapest.attributes["fast"] is False
     assert len(cheapest.attributes["journeys"]) == 3
     assert cheapest.name == "Murcia → Madrid Cheapest"
@@ -144,6 +145,7 @@ async def test_price_drop_event_and_restore(
         "entry_id": entry.entry_id,
         "route": "Murcia → Madrid",
         "date": "2027-01-17",
+        "operator": "OUIGO",
         "train": "06615",
         "departure": "21:00",
         "arrival": "23:48",
@@ -152,8 +154,10 @@ async def test_price_drop_event_and_restore(
         "old_price": 25.0,
         "new_price": 15.0,
     }
-    # The cheapest overall is a train with a change; the fast one is 15 €.
-    assert float(hass.states.get(_entity_id(hass, entry, "cheapest")).state) == 9.0
+    # The 9 € trip has a change of train: it is dropped, so 15 € is the cheapest.
+    cheapest = hass.states.get(_entity_id(hass, entry, "cheapest"))
+    assert float(cheapest.state) == 15.0
+    assert "06111+09999" not in [t["train"] for t in cheapest.attributes["journeys"]]
     assert float(hass.states.get(_entity_id(hass, entry, "cheapest_fast")).state) == 15.0
 
     # Restart: the fares come from storage, without searching again.
@@ -231,3 +235,35 @@ async def test_diagnostics_and_unload(
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_departed_trains_drop_out(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    freezer: FrozenDateTimeFactory,
+    journeys_payload: str,
+) -> None:
+    mock_login(aioclient_mock)
+    aioclient_mock.post(SEARCH_URL, text=journeys_payload)
+    entry = _entry()
+    await _setup(hass, entry)
+    sunday = _entity_id(hass, entry, "next_sunday")
+    cheapest = _entity_id(hass, entry, "cheapest")
+    assert float(hass.states.get(sunday).state) == 17.0
+
+    # Sunday at noon: the 06:35 train has left, without any new search.
+    freezer.move_to("2027-01-17 12:00:00+01:00")
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert float(hass.states.get(sunday).state) == 22.0
+    assert [t["departure"] for t in hass.states.get(sunday).attributes["trains"]] == [
+        "12:35",
+        "21:00",
+    ]
+    assert len(hass.states.get(cheapest).attributes["journeys"]) == 2
+
+    # Sunday night: every train has left, the day is gone.
+    freezer.move_to("2027-01-17 22:00:00+01:00")
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get(sunday).state == STATE_UNAVAILABLE

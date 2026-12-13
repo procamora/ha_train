@@ -89,6 +89,9 @@
           },
           "duration": {
             "name": "Duration"
+          },
+          "operator": {
+            "name": "Operator"
           }
         }
       },
@@ -124,6 +127,9 @@
           },
           "duration": {
             "name": "Duration"
+          },
+          "operator": {
+            "name": "Operator"
           }
         }
       },
@@ -162,6 +168,9 @@
           },
           "cheapest_fast_departure": {
             "name": "Cheapest fast departure"
+          },
+          "operator": {
+            "name": "Operator"
           }
         }
       },
@@ -200,6 +209,9 @@
           },
           "cheapest_fast_departure": {
             "name": "Cheapest fast departure"
+          },
+          "operator": {
+            "name": "Operator"
           }
         }
       },
@@ -238,6 +250,9 @@
           },
           "cheapest_fast_departure": {
             "name": "Cheapest fast departure"
+          },
+          "operator": {
+            "name": "Operator"
           }
         }
       },
@@ -276,6 +291,9 @@
           },
           "cheapest_fast_departure": {
             "name": "Cheapest fast departure"
+          },
+          "operator": {
+            "name": "Operator"
           }
         }
       },
@@ -314,6 +332,9 @@
           },
           "cheapest_fast_departure": {
             "name": "Cheapest fast departure"
+          },
+          "operator": {
+            "name": "Operator"
           }
         }
       },
@@ -352,6 +373,9 @@
           },
           "cheapest_fast_departure": {
             "name": "Cheapest fast departure"
+          },
+          "operator": {
+            "name": "Operator"
           }
         }
       },
@@ -390,6 +414,9 @@
           },
           "cheapest_fast_departure": {
             "name": "Cheapest fast departure"
+          },
+          "operator": {
+            "name": "Operator"
           }
         }
       }

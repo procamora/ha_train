@@ -17,8 +17,8 @@ Cada **ruta** (origen → destino) es un dispositivo con estos sensores, en euro
 
 | Sensor | Estado | Atributos |
 | --- | --- | --- |
-| **Más barato** | El tren más barato de todos los días vigilados | fecha, salida, llegada, duración, tren, `journeys` (todos los trenes de todos los días) |
-| **Más barato rápido** | Lo mismo, solo trenes directos de *N* minutos o menos (180 por defecto) | fecha, salida, llegada, duración, tren |
+| **Más barato** | El tren más barato de todos los días vigilados | fecha, compañía, salida, llegada, duración, tren, `journeys` (todos los trenes de todos los días) |
+| **Más barato rápido** | Lo mismo, solo trenes de *N* minutos o menos (180 por defecto) | fecha, compañía, salida, llegada, duración, tren |
 | **Próximo _domingo_** (uno por día vigilado) | El tren más barato del próximo domingo | fecha, precio del rápido más barato, `trains` (todos los trenes de ese día) |
 
 Además lanza el evento **`train_fares_price_drop`** cada vez que un tren baja de precio
@@ -29,6 +29,8 @@ respecto a la consulta anterior (ver [Aviso de bajada](#aviso-de-bajada-de-preci
   momento y no se vuelve a consultar hasta que toca.
 - Si una consulta falla, los sensores siguen mostrando los últimos precios conocidos
   (`updated_at` dice de cuándo son).
+- **Solo trenes directos**: los viajes con transbordo se descartan al consultar.
+- Cada tren lleva su compañía en `operator` (`OUIGO`; con Renfe llegarán `AVE` y `AVLO`).
 - Un tren lleno aparece con precio `null` y no cuenta para el más barato.
 
 ## Instalación
@@ -57,7 +59,7 @@ Ejemplo: ida a Madrid los domingos y vuelta lunes, martes o miércoles. Son **do
 | Madrid → Murcia | Lunes, martes, miércoles | `sensor.madrid_murcia_mas_barato`, `…_mas_barato_rapido`, `…_proximo_lunes`, `…_proximo_martes`, `…_proximo_miercoles` |
 
 En *Configurar* puedes cambiar después los días, las semanas y qué cuenta como tren
-rápido (duración máxima de un directo).
+rápido (duración máxima).
 
 Cada día vigilado es una consulta. Con 8 semanas, la ruta de los domingos hace 8 consultas
 y la de lunes a miércoles 24, dos veces al día. No pongas más días ni semanas de los que
@@ -79,14 +81,14 @@ title: 🚄 Murcia → Madrid
 content: |
   {%- set dias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] %}
   {%- set trenes = state_attr('sensor.murcia_madrid_mas_barato', 'journeys') or [] %}
-  | Día | Salida | Llegada | Duración | Precio |
-  |:--|:-:|:-:|:-:|--:|
+  | Día | Compañía | Salida | Llegada | Duración | Precio |
+  |:--|:--|:-:|:-:|:-:|--:|
   {%- for fecha, del_dia in trenes | groupby('date') %}
   {%- set precios = del_dia | selectattr('price') | map(attribute='price') | list %}
   {%- set minimo = precios | min if precios else none %}
   {%- for t in del_dia %}
   {%- set precio = ('%.0f €' % t.price) if t.price is not none else 'lleno' %}
-  | {{ dias[as_datetime(fecha).weekday()] }} {{ fecha[8:10] }}/{{ fecha[5:7] }} | {{ '⚡ ' if t.fast }}{{ t.departure }} | {{ t.arrival }} | {{ t.duration }} | {{ ('**' ~ precio ~ '**') if t.price == minimo else precio }} |
+  | {{ dias[as_datetime(fecha).weekday()] }} {{ fecha[8:10] }}/{{ fecha[5:7] }} | {{ t.operator }} | {{ '⚡ ' if t.fast }}{{ t.departure }} | {{ t.arrival }} | {{ t.duration }} | {{ ('**' ~ precio ~ '**') if t.price == minimo else precio }} |
   {%- endfor %}
   {%- endfor %}
 ```
@@ -114,11 +116,11 @@ content: |
 
   **{{ sentido }} · {{ dias[as_datetime(f).weekday()] }} {{ f[8:10] }}/{{ f[5:7] }}**
 
-  | Salida | Llegada | Duración | Precio |
-  |:-:|:-:|:-:|--:|
+  | Compañía | Salida | Llegada | Duración | Precio |
+  |:--|:-:|:-:|:-:|--:|
   {%- for t in state_attr(e, 'trains') %}
   {%- set precio = ('%.0f €' % t.price) if t.price is not none else 'lleno' %}
-  | {{ '⚡ ' if t.fast }}{{ t.departure }} | {{ t.arrival }} | {{ t.duration }} | {{ ('**' ~ precio ~ '**') if t.price == states(e) | float(0) else precio }} |
+  | {{ t.operator }} | {{ '⚡ ' if t.fast }}{{ t.departure }} | {{ t.arrival }} | {{ t.duration }} | {{ ('**' ~ precio ~ '**') if t.price == states(e) | float(0) else precio }} |
   {%- endfor %}
   {%- endfor %}
 ```
@@ -150,7 +152,7 @@ entities:
 
 ## Aviso de bajada de precio
 
-El evento `train_fares_price_drop` trae: `route`, `date`, `train`, `departure`, `arrival`,
+El evento `train_fares_price_drop` trae: `route`, `date`, `operator`, `train`, `departure`, `arrival`,
 `minutes`, `fast`, `old_price` y `new_price`. Esta automatización avisa por Telegram (o por
 el `notify` que uses) cuando un tren baja **3 € o más**:
 
@@ -166,7 +168,7 @@ actions:
   - action: notify.notify
     data:
       message: >-
-        🚄 {{ trigger.event.data.route }}
+        🚄 {{ trigger.event.data.route }} ({{ trigger.event.data.operator }})
         {{ as_datetime(trigger.event.data.date).strftime('%d/%m') }}
         {{ trigger.event.data.departure }}{{ ' ⚡' if trigger.event.data.fast }}:
         {{ '%.0f' % trigger.event.data.old_price }} € → {{ '%.0f' % trigger.event.data.new_price }} €
