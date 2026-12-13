@@ -1,0 +1,170 @@
+"""Fare sensors: cheapest of the period and cheapest of each watched weekday."""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Any
+
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
+
+from .api import Journey
+from .const import ATTRIBUTION, DOMAIN, MANUFACTURER, WEBSITE
+from .coordinator import TrainFaresConfigEntry, TrainFaresCoordinator
+
+PARALLEL_UPDATES = 0
+
+WEEKDAY_KEYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
+
+def _train_attrs(coordinator: TrainFaresCoordinator, journey: Journey) -> dict[str, Any]:
+    return {
+        "date": journey.service_date.isoformat(),
+        "departure": journey.departure.strftime("%H:%M"),
+        "arrival": journey.arrival.strftime("%H:%M"),
+        "minutes": journey.minutes,
+        "train": journey.train,
+        "price": journey.price,
+        "fast": coordinator.is_fast(journey),
+    }
+
+
+def _cheapest(journeys: list[Journey]) -> Journey | None:
+    """Cheapest train with seats; the earliest one wins a tie."""
+    priced = [j for j in journeys if j.price is not None]
+    return min(priced, key=lambda j: (j.price, j.departure), default=None)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: TrainFaresConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Create the sensors and drop the ones of weekdays no longer watched."""
+    coordinator = entry.runtime_data
+    entities: list[TrainFaresSensor] = [
+        CheapestSensor(coordinator, fast_only=False),
+        CheapestSensor(coordinator, fast_only=True),
+        *(WeekdaySensor(coordinator, weekday) for weekday in coordinator.weekdays),
+    ]
+
+    registry = er.async_get(hass)
+    wanted = {entity.unique_id for entity in entities}
+    for reg_entry in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if reg_entry.unique_id not in wanted:
+            registry.async_remove(reg_entry.entity_id)
+
+    async_add_entities(entities)
+
+
+class TrainFaresSensor(CoordinatorEntity[TrainFaresCoordinator], SensorEntity):
+    """Base class: one fare in euros for one route."""
+
+    _attr_has_entity_name = True
+    _attr_attribution = ATTRIBUTION
+    _attr_device_class = SensorDeviceClass.MONETARY
+    _attr_native_unit_of_measurement = "EUR"
+    _attr_suggested_display_precision = 2
+    _attr_icon = "mdi:train"
+
+    def __init__(self, coordinator: TrainFaresCoordinator, key: str) -> None:
+        super().__init__(coordinator)
+        entry = coordinator.config_entry
+        self._attr_unique_id = f"{entry.entry_id}_{key}"
+        self._attr_translation_key = key
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)},
+            name=entry.title,
+            manufacturer=MANUFACTURER,
+            model="Ruta",
+            entry_type=DeviceEntryType.SERVICE,
+            configuration_url=WEBSITE,
+        )
+
+    @property
+    def _journey(self) -> Journey | None:
+        raise NotImplementedError
+
+    @property
+    def available(self) -> bool:
+        # Keep showing the last fares known when a refresh fails: they are
+        # still useful, and ``updated_at`` tells how old they are.
+        return self.coordinator.data is not None and self._journey is not None
+
+    @property
+    def native_value(self) -> float | None:
+        journey = self._journey
+        return journey.price if journey else None
+
+
+class CheapestSensor(TrainFaresSensor):
+    """Cheapest fare of every watched day (optionally only fast trains)."""
+
+    # The full table is useful for cards, not worth keeping in the history.
+    _unrecorded_attributes = frozenset({"journeys"})
+
+    def __init__(self, coordinator: TrainFaresCoordinator, *, fast_only: bool) -> None:
+        super().__init__(coordinator, "cheapest_fast" if fast_only else "cheapest")
+        self._fast_only = fast_only
+
+    @property
+    def _journey(self) -> Journey | None:
+        journeys = [j for day in (self.coordinator.data or {}).values() for j in day]
+        if self._fast_only:
+            journeys = [j for j in journeys if self.coordinator.is_fast(j)]
+        return _cheapest(journeys)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        journey = self._journey
+        if journey is None:
+            return None
+        attrs = _train_attrs(self.coordinator, journey)
+        updated = self.coordinator.updated_at
+        attrs["updated_at"] = updated.isoformat() if updated else None
+        if not self._fast_only:
+            attrs["journeys"] = [
+                _train_attrs(self.coordinator, j)
+                for day in sorted(self.coordinator.data or {})
+                for j in self.coordinator.data[day]
+            ]
+        return attrs
+
+
+class WeekdaySensor(TrainFaresSensor):
+    """Cheapest fare on the next date of one weekday, with every train listed."""
+
+    def __init__(self, coordinator: TrainFaresCoordinator, weekday: int) -> None:
+        super().__init__(coordinator, f"next_{WEEKDAY_KEYS[weekday]}")
+        self._weekday = weekday
+
+    @property
+    def _day(self) -> date | None:
+        today = dt_util.now().date()
+        days = [
+            d for d in (self.coordinator.data or {}) if d.weekday() == self._weekday and d >= today
+        ]
+        return min(days, default=None)
+
+    @property
+    def _journey(self) -> Journey | None:
+        day = self._day
+        return _cheapest(self.coordinator.data[day]) if day else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        day = self._day
+        if day is None:
+            return None
+        journeys = self.coordinator.data[day]
+        fast = _cheapest([j for j in journeys if self.coordinator.is_fast(j)])
+        return {
+            "date": day.isoformat(),
+            "cheapest_fast_price": fast.price if fast else None,
+            "trains": [_train_attrs(self.coordinator, j) for j in journeys],
+        }

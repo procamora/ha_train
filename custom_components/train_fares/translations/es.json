@@ -1,0 +1,224 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Elige la ruta",
+        "description": "Estación de salida y de llegada, los días de la semana que quieres vigilar y cuántas semanas por delante. Se hace una consulta por cada día vigilado, dos veces al día.",
+        "data": {
+          "origin": "Origen",
+          "destination": "Destino",
+          "weekdays": "Días a vigilar",
+          "weeks": "Semanas por delante"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No se pudo conectar con OUIGO o rechazó la petición. Vuelve a enviar para reintentarlo.",
+      "invalid_response": "OUIGO respondió con datos que no se pueden leer.",
+      "unknown_station": "Esa estación no está en la lista.",
+      "not_connected": "No hay trenes directos entre esas dos estaciones.",
+      "no_weekdays": "Elige al menos un día de la semana.",
+      "unknown": "Error inesperado."
+    },
+    "abort": {
+      "already_configured": "Esta ruta ya está configurada."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opciones de la ruta",
+        "data": {
+          "weekdays": "Días a vigilar",
+          "weeks": "Semanas por delante",
+          "fast_minutes": "Duración máxima de un tren rápido"
+        },
+        "data_description": {
+          "fast_minutes": "Un tren directo que tarde esto o menos cuenta como rápido."
+        }
+      }
+    },
+    "error": {
+      "no_weekdays": "Elige al menos un día de la semana."
+    }
+  },
+  "selector": {
+    "weekdays": {
+      "options": {
+        "0": "Lunes",
+        "1": "Martes",
+        "2": "Miércoles",
+        "3": "Jueves",
+        "4": "Viernes",
+        "5": "Sábado",
+        "6": "Domingo"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cheapest": {
+        "name": "Más barato",
+        "state_attributes": {
+          "date": {
+            "name": "Fecha"
+          },
+          "departure": {
+            "name": "Salida"
+          },
+          "arrival": {
+            "name": "Llegada"
+          },
+          "minutes": {
+            "name": "Duración (min)"
+          },
+          "train": {
+            "name": "Tren"
+          },
+          "price": {
+            "name": "Precio"
+          },
+          "fast": {
+            "name": "Rápido"
+          },
+          "updated_at": {
+            "name": "Actualizado"
+          },
+          "journeys": {
+            "name": "Trenes"
+          }
+        }
+      },
+      "cheapest_fast": {
+        "name": "Más barato rápido",
+        "state_attributes": {
+          "date": {
+            "name": "Fecha"
+          },
+          "departure": {
+            "name": "Salida"
+          },
+          "arrival": {
+            "name": "Llegada"
+          },
+          "minutes": {
+            "name": "Duración (min)"
+          },
+          "train": {
+            "name": "Tren"
+          },
+          "price": {
+            "name": "Precio"
+          },
+          "fast": {
+            "name": "Rápido"
+          },
+          "updated_at": {
+            "name": "Actualizado"
+          },
+          "journeys": {
+            "name": "Trenes"
+          }
+        }
+      },
+      "next_monday": {
+        "name": "Próximo lunes",
+        "state_attributes": {
+          "date": {
+            "name": "Fecha"
+          },
+          "cheapest_fast_price": {
+            "name": "Precio rápido más barato"
+          },
+          "trains": {
+            "name": "Trenes"
+          }
+        }
+      },
+      "next_tuesday": {
+        "name": "Próximo martes",
+        "state_attributes": {
+          "date": {
+            "name": "Fecha"
+          },
+          "cheapest_fast_price": {
+            "name": "Precio rápido más barato"
+          },
+          "trains": {
+            "name": "Trenes"
+          }
+        }
+      },
+      "next_wednesday": {
+        "name": "Próximo miércoles",
+        "state_attributes": {
+          "date": {
+            "name": "Fecha"
+          },
+          "cheapest_fast_price": {
+            "name": "Precio rápido más barato"
+          },
+          "trains": {
+            "name": "Trenes"
+          }
+        }
+      },
+      "next_thursday": {
+        "name": "Próximo jueves",
+        "state_attributes": {
+          "date": {
+            "name": "Fecha"
+          },
+          "cheapest_fast_price": {
+            "name": "Precio rápido más barato"
+          },
+          "trains": {
+            "name": "Trenes"
+          }
+        }
+      },
+      "next_friday": {
+        "name": "Próximo viernes",
+        "state_attributes": {
+          "date": {
+            "name": "Fecha"
+          },
+          "cheapest_fast_price": {
+            "name": "Precio rápido más barato"
+          },
+          "trains": {
+            "name": "Trenes"
+          }
+        }
+      },
+      "next_saturday": {
+        "name": "Próximo sábado",
+        "state_attributes": {
+          "date": {
+            "name": "Fecha"
+          },
+          "cheapest_fast_price": {
+            "name": "Precio rápido más barato"
+          },
+          "trains": {
+            "name": "Trenes"
+          }
+        }
+      },
+      "next_sunday": {
+        "name": "Próximo domingo",
+        "state_attributes": {
+          "date": {
+            "name": "Fecha"
+          },
+          "cheapest_fast_price": {
+            "name": "Precio rápido más barato"
+          },
+          "trains": {
+            "name": "Trenes"
+          }
+        }
+      }
+    }
+  }
+}

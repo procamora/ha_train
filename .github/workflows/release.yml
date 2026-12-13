@@ -1,0 +1,41 @@
+# RELEASE — publica una release en GitHub al empujar una etiqueta (tag) vX.Y.Z.
+# Cuándo usarlo: cada vez que quieras una versión nueva. HACS instala la última
+# release, así que los usuarios solo ven tus cambios si publicas una.
+#
+#   1. Sube "version" en custom_components/train_fares/manifest.json (p. ej. 0.2.0)
+#   2. git tag v0.2.0 && git push origin v0.2.0
+#   3. El workflow comprueba que tag y manifest coinciden, empaqueta y publica.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write           # necesario para crear la release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Comprobar que el tag coincide con la versión del manifest
+        run: |
+          manifest_version=$(jq -r .version custom_components/train_fares/manifest.json)
+          tag_version="${GITHUB_REF_NAME#v}"
+          if [ "$manifest_version" != "$tag_version" ]; then
+            echo "::error::Tag ($tag_version) distinto de manifest.json ($manifest_version)"
+            exit 1
+          fi
+
+      - name: Empaquetar la integración
+        run: |
+          cd custom_components/train_fares
+          zip -r ../../train_fares.zip .
+
+      - name: Crear release en GitHub
+        uses: softprops/action-gh-release@v3
+        with:
+          files: train_fares.zip
+          generate_release_notes: true    # changelog automático a partir de PRs/commits

@@ -1,0 +1,107 @@
+{
+ "outbound": [
+  {
+   "segments": [
+    {
+     "service_name": "06775",
+     "service_date": "2027-01-17",
+     "departure_station": {
+      "departure_timestamp": "2027-01-17T06:35:00+01:00",
+      "_u_i_c_station_code": "7161200",
+      "name": "Murcia - Murcia Del Carmen"
+     },
+     "arrival_station": {
+      "arrival_timestamp": "2027-01-17T10:23:00+01:00",
+      "_u_i_c_station_code": "7117000",
+      "name": "Madrid - Chamart\u00edn - Clara Campoamor"
+     }
+    }
+   ],
+   "service_date": "2027-01-17",
+   "direction": "outbound",
+   "full": false,
+   "remaining_seats": null,
+   "price": 17.0,
+   "original_price": 17.0,
+   "departure_station": {
+    "departure_timestamp": "2027-01-17T06:35:00+01:00",
+    "_u_i_c_station_code": "7161200",
+    "name": "Murcia - Murcia Del Carmen"
+   },
+   "arrival_station": {
+    "arrival_timestamp": "2027-01-17T10:23:00+01:00",
+    "_u_i_c_station_code": "7117000",
+    "name": "Madrid - Chamart\u00edn - Clara Campoamor"
+   }
+  },
+  {
+   "segments": [
+    {
+     "service_name": "06535",
+     "service_date": "2027-01-17",
+     "departure_station": {
+      "departure_timestamp": "2027-01-17T12:35:00+01:00",
+      "_u_i_c_station_code": "7161200",
+      "name": "Murcia - Murcia Del Carmen"
+     },
+     "arrival_station": {
+      "arrival_timestamp": "2027-01-17T16:08:00+01:00",
+      "_u_i_c_station_code": "7117000",
+      "name": "Madrid - Chamart\u00edn - Clara Campoamor"
+     }
+    }
+   ],
+   "service_date": "2027-01-17",
+   "direction": "outbound",
+   "full": false,
+   "remaining_seats": null,
+   "price": 22.0,
+   "original_price": 22.0,
+   "departure_station": {
+    "departure_timestamp": "2027-01-17T12:35:00+01:00",
+    "_u_i_c_station_code": "7161200",
+    "name": "Murcia - Murcia Del Carmen"
+   },
+   "arrival_station": {
+    "arrival_timestamp": "2027-01-17T16:08:00+01:00",
+    "_u_i_c_station_code": "7117000",
+    "name": "Madrid - Chamart\u00edn - Clara Campoamor"
+   }
+  },
+  {
+   "segments": [
+    {
+     "service_name": "06615",
+     "service_date": "2027-01-17",
+     "departure_station": {
+      "departure_timestamp": "2027-01-17T21:00:00+01:00",
+      "_u_i_c_station_code": "7161200",
+      "name": "Murcia - Murcia Del Carmen"
+     },
+     "arrival_station": {
+      "arrival_timestamp": "2027-01-17T23:48:00+01:00",
+      "_u_i_c_station_code": "7117000",
+      "name": "Madrid - Chamart\u00edn - Clara Campoamor"
+     }
+    }
+   ],
+   "service_date": "2027-01-17",
+   "direction": "outbound",
+   "full": false,
+   "remaining_seats": null,
+   "price": 25.0,
+   "original_price": 25.0,
+   "departure_station": {
+    "departure_timestamp": "2027-01-17T21:00:00+01:00",
+    "_u_i_c_station_code": "7161200",
+    "name": "Murcia - Murcia Del Carmen"
+   },
+   "arrival_station": {
+    "arrival_timestamp": "2027-01-17T23:48:00+01:00",
+    "_u_i_c_station_code": "7117000",
+    "name": "Madrid - Chamart\u00edn - Clara Campoamor"
+   }
+  }
+ ],
+ "inbound": []
+}

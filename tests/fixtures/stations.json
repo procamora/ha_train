@@ -1,0 +1,69 @@
+[
+ {
+  "_u_i_c_station_code": "MT1",
+  "name": "Madrid - Todas las estaciones",
+  "connected_stations": [
+   "7161200",
+   "7160600"
+  ],
+  "synonyms": [
+   "Madrid"
+  ],
+  "short_code": "MAD",
+  "hidden": false,
+  "geo_data": {
+   "latitude": 0,
+   "longitude": 0
+  }
+ },
+ {
+  "_u_i_c_station_code": "7161200",
+  "name": "Murcia - Murcia Del Carmen",
+  "connected_stations": [
+   "MT1",
+   "7160600"
+  ],
+  "synonyms": [
+   "Murcia"
+  ],
+  "short_code": "MUR",
+  "hidden": false,
+  "geo_data": {
+   "latitude": 0,
+   "longitude": 0
+  }
+ },
+ {
+  "_u_i_c_station_code": "7160600",
+  "name": "Albacete - Los Llanos",
+  "connected_stations": [
+   "MT1",
+   "7161200"
+  ],
+  "synonyms": [
+   "Albacete"
+  ],
+  "short_code": "ALB",
+  "hidden": false,
+  "geo_data": {
+   "latitude": 0,
+   "longitude": 0
+  }
+ },
+ {
+  "_u_i_c_station_code": "9999999",
+  "name": "Estación oculta",
+  "connected_stations": [
+   "MT1"
+  ],
+  "synonyms": [
+   "Oculta"
+  ],
+  "short_code": "OCU",
+  "hidden": true,
+  "geo_data": {
+   "latitude": 0,
+   "longitude": 0
+  }
+ }
+]

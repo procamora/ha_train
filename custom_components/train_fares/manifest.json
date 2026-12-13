@@ -1,0 +1,17 @@
+{
+  "domain": "train_fares",
+  "name": "Train Fares",
+  "categories": [
+    "vehicles_transport.public_transport"
+  ],
+  "codeowners": [
+    "@procamora"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/procamora/ha_train",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/procamora/ha_train/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

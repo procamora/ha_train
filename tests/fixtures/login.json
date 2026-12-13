@@ -1,0 +1,6 @@
+{
+ "token": "fake-test-token",
+ "refresh_token": "fake-refresh",
+ "expirationDate": "2027-01-01T00:00:00Z",
+ "need_totp": false
+}

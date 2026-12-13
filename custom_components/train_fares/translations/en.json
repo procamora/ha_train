@@ -1,0 +1,224 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Choose the route",
+        "description": "Departure and arrival station, the weekdays you want to watch and how many weeks ahead. One search is made per watched day, twice a day.",
+        "data": {
+          "origin": "Origin",
+          "destination": "Destination",
+          "weekdays": "Weekdays to watch",
+          "weeks": "Weeks ahead"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach OUIGO or it refused the request. Submit again to retry.",
+      "invalid_response": "OUIGO answered with data that could not be read.",
+      "unknown_station": "That station is not in the list.",
+      "not_connected": "There are no trains between those two stations.",
+      "no_weekdays": "Choose at least one weekday.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This route is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Route options",
+        "data": {
+          "weekdays": "Weekdays to watch",
+          "weeks": "Weeks ahead",
+          "fast_minutes": "Maximum duration of a fast train"
+        },
+        "data_description": {
+          "fast_minutes": "A direct train that takes this long or less counts as fast."
+        }
+      }
+    },
+    "error": {
+      "no_weekdays": "Choose at least one weekday."
+    }
+  },
+  "selector": {
+    "weekdays": {
+      "options": {
+        "0": "Monday",
+        "1": "Tuesday",
+        "2": "Wednesday",
+        "3": "Thursday",
+        "4": "Friday",
+        "5": "Saturday",
+        "6": "Sunday"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cheapest": {
+        "name": "Cheapest",
+        "state_attributes": {
+          "date": {
+            "name": "Date"
+          },
+          "departure": {
+            "name": "Departure"
+          },
+          "arrival": {
+            "name": "Arrival"
+          },
+          "minutes": {
+            "name": "Duration (min)"
+          },
+          "train": {
+            "name": "Train"
+          },
+          "price": {
+            "name": "Price"
+          },
+          "fast": {
+            "name": "Fast"
+          },
+          "updated_at": {
+            "name": "Updated"
+          },
+          "journeys": {
+            "name": "Trains"
+          }
+        }
+      },
+      "cheapest_fast": {
+        "name": "Cheapest fast",
+        "state_attributes": {
+          "date": {
+            "name": "Date"
+          },
+          "departure": {
+            "name": "Departure"
+          },
+          "arrival": {
+            "name": "Arrival"
+          },
+          "minutes": {
+            "name": "Duration (min)"
+          },
+          "train": {
+            "name": "Train"
+          },
+          "price": {
+            "name": "Price"
+          },
+          "fast": {
+            "name": "Fast"
+          },
+          "updated_at": {
+            "name": "Updated"
+          },
+          "journeys": {
+            "name": "Trains"
+          }
+        }
+      },
+      "next_monday": {
+        "name": "Next Monday",
+        "state_attributes": {
+          "date": {
+            "name": "Date"
+          },
+          "cheapest_fast_price": {
+            "name": "Cheapest fast price"
+          },
+          "trains": {
+            "name": "Trains"
+          }
+        }
+      },
+      "next_tuesday": {
+        "name": "Next Tuesday",
+        "state_attributes": {
+          "date": {
+            "name": "Date"
+          },
+          "cheapest_fast_price": {
+            "name": "Cheapest fast price"
+          },
+          "trains": {
+            "name": "Trains"
+          }
+        }
+      },
+      "next_wednesday": {
+        "name": "Next Wednesday",
+        "state_attributes": {
+          "date": {
+            "name": "Date"
+          },
+          "cheapest_fast_price": {
+            "name": "Cheapest fast price"
+          },
+          "trains": {
+            "name": "Trains"
+          }
+        }
+      },
+      "next_thursday": {
+        "name": "Next Thursday",
+        "state_attributes": {
+          "date": {
+            "name": "Date"
+          },
+          "cheapest_fast_price": {
+            "name": "Cheapest fast price"
+          },
+          "trains": {
+            "name": "Trains"
+          }
+        }
+      },
+      "next_friday": {
+        "name": "Next Friday",
+        "state_attributes": {
+          "date": {
+            "name": "Date"
+          },
+          "cheapest_fast_price": {
+            "name": "Cheapest fast price"
+          },
+          "trains": {
+            "name": "Trains"
+          }
+        }
+      },
+      "next_saturday": {
+        "name": "Next Saturday",
+        "state_attributes": {
+          "date": {
+            "name": "Date"
+          },
+          "cheapest_fast_price": {
+            "name": "Cheapest fast price"
+          },
+          "trains": {
+            "name": "Trains"
+          }
+        }
+      },
+      "next_sunday": {
+        "name": "Next Sunday",
+        "state_attributes": {
+          "date": {
+            "name": "Date"
+          },
+          "cheapest_fast_price": {
+            "name": "Cheapest fast price"
+          },
+          "trains": {
+            "name": "Trains"
+          }
+        }
+      }
+    }
+  }
+}
