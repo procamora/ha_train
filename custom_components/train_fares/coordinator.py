@@ -21,6 +21,7 @@ from .const import (
     CONF_ORIGIN_NAME,
     CONF_WEEKDAYS,
     CONF_WEEKS,
+    DATA_VERSION,
     DEFAULT_FAST_MINUTES,
     DEFAULT_WEEKDAYS,
     DEFAULT_WEEKS,
@@ -113,6 +114,16 @@ class TrainFaresCoordinator(DataUpdateCoordinator[FaresByDay]):
     def fast_minutes(self) -> int:
         return int(self.config_entry.options.get(CONF_FAST_MINUTES, DEFAULT_FAST_MINUTES))
 
+    @property
+    def _signature(self) -> dict[str, Any]:
+        """What the saved fares depend on: data version and search options."""
+        options = self.config_entry.options
+        return {
+            "version": DATA_VERSION,
+            "weekdays": sorted(options.get(CONF_WEEKDAYS, DEFAULT_WEEKDAYS)),
+            "weeks": int(options.get(CONF_WEEKS, DEFAULT_WEEKS)),
+        }
+
     def is_fast(self, journey: Journey) -> bool:
         """Train that takes the configured limit or less (all trains are direct)."""
         return journey.minutes <= self.fast_minutes
@@ -143,6 +154,9 @@ class TrainFaresCoordinator(DataUpdateCoordinator[FaresByDay]):
         }
         self.updated_at = dt_util.parse_datetime(stored.get("updated_at", ""))
         self.async_set_updated_data(data)
+        if stored.get("signature") != self._signature:
+            # Saved with another version or other options: refresh now.
+            return False
         return self.updated_at is not None and dt_util.utcnow() - self.updated_at < UPDATE_INTERVAL
 
     async def _async_update_data(self) -> FaresByDay:
@@ -192,6 +206,7 @@ class TrainFaresCoordinator(DataUpdateCoordinator[FaresByDay]):
         await self._store.async_save(
             {
                 "updated_at": self.updated_at.isoformat(),
+                "signature": self._signature,
                 "fares": {
                     day.isoformat(): [journey_as_dict(j) for j in journeys]
                     for day, journeys in fares.items()

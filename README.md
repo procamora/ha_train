@@ -54,7 +54,7 @@ configuración y reinicia.
 ## Configuración
 
 *Ajustes → Dispositivos y servicios → Añadir integración → Train Fares*. Eliges origen,
-destino, los días de la semana y cuántas semanas por delante (de 1 a 12).
+destino, los días de la semana y cuántas semanas por delante (de 1 a 26).
 
 Ejemplo: ida a Madrid los domingos y vuelta lunes, martes o miércoles. Son **dos rutas**:
 
